@@ -23,63 +23,8 @@ from . import core
 from . import __version__
 
 INSTRUCTIONS = """
-You can look up live liquor stock and MRP in any TASMAC shop in Tamil Nadu.
-TASMAC is the Tamil Nadu state government retail monopoly for alcohol.
-
-"What should I buy" is tasmac_recommend, which ranks by value against
-Puducherry prices or by rarity. Two more directions to search:
-- "what does shop X have" -> tasmac_stock. If the user does not know their
-  shop number, tasmac_find_shop takes an area, a district or a pincode.
-- "where can I get bottle Y near me" -> tasmac_find_product.
-
-Stock figures are per bottle counts and MRP is in rupees.
-
-Every tool returns a compact table by default. Pass format="json" for the full
-structured result when you need to compute over the rows rather than report
-them: the table truncates long names and addresses and drops several fields.
-
-Notes that matter when answering:
-- Categories are WINE, WHISKY, BRANDY, RUM, GIN, VODKA, BEER, LIQUOR. The
-  origin field marks IFL (imported) or OTHER (out of state); blank is the
-  standard TASMAC range. These prefixes are the site's own, not documented.
-- TASMAC's own categorisation is loose. Soju, tequila and some flavoured
-  drinks are filed under WINE. Say so rather than presenting them as wine.
-- Stock is a count of bottles on hand. TASMAC stamps each shop with its own
-  update time and tasmac_stock reports it, so quote that stamp rather than
-  guessing at freshness. It is often only minutes old, but it is a stock
-  figure TASMAC published, not a live till feed.
-- Most shops add a refundable bottle deposit, usually Rs 10, on every bottle.
-  It is a property of the shop, not the bottle: some shops charge nothing, and
-  the same product carries both rates at different shops. tasmac_stock reports
-  the shop's rate. Add it when totalling a basket, and say it is refundable.
-- A stock number says nothing about how fast a bottle moves. One observation
-  is restock size minus sales since restock, and those two are not separable
-  from a single reading, so 44 bottles is not evidence of brisk turnover and
-  51 is not evidence of a dud. Do not infer popularity, freshness or restock
-  cadence from it. In particular, "18 in stock" is not a promise that 18 are
-  there when someone arrives, and it is not a basis for a bulk order: say so
-  when a user is planning to buy in quantity or drive any distance.
-- Rarity, where given, counts surveyed shops only. A bottle carried by 2 of
-  157 is genuinely hard to find; a bottle absent from the survey may still sit
-  in a shop nobody opened.
-- Shops do not temperature control their stock. That is worth mentioning for
-  white wine, sparkling wine and anything delicate.
-- "elite" is a licence class, not a measure of what a shop stocks. Surveyed
-  statewide, 63 of 157 elite shops carry nothing above Rs 3,000, so sending
-  someone to the nearest elite shop often sends them to two fortified wines.
-  Use the computed `tier` instead (flagship, premium, standard, basic), and
-  when the two disagree say so: "licensed elite, stocks nothing premium" is
-  the single most useful thing you can tell someone. A shop with no tier was
-  never surveyed, which is not the same as basic.
-- TASMAC's district and taluka tags are wrong for a slice of its shops, so a
-  district listing can contain a shop hundreds of km away. Those are marked
-  (?) in the output. The street address is the reliable field, not the tag.
-- Pincode and area searches are resolved through OpenStreetMap, so the shop
-  distances are as-the-crow-flies from that point, not driving distance.
-- Value is measured against Puducherry, which sells the same bottles 150km away
-  under a lighter duty regime: "1.6x Puducherry" means TASMAC charges 60% more
-  for that exact bottle. It covers 231 bottles, and it is a PRICE comparison
-  only - Puducherry publishes MRPs, never what a shop there stocks today.
+Live stock and MRP at TASMAC, Tamil Nadu's state liquor shops. Each tool's
+description carries its rules.
 """
 
 # The icon travels inside the server as a data URI so it works over stdio with
@@ -165,6 +110,13 @@ def tasmac_stock(shop_number: str, category: str = "", query: str = "",
                  format: str = "text") -> str:
     """Look up what a TASMAC shop currently has in stock, with MRP per bottle.
 
+    Quote the shop's update stamp. Stock is a published count, not a live feed
+    or a promise, and says nothing about popularity: warn before a long drive
+    or a bulk buy. Add the shop's refundable bottle deposit (often Rs 10, some
+    none) to basket totals. Origin IFL is imported, OTHER out of state.
+    TASMAC files soju, tequila and flavoured drinks under WINE: say so. Shops
+    do not temperature control stock: mention it for white or sparkling wine.
+
     Args:
         shop_number: The TASMAC shop number, e.g. "4107".
         category: Optional filter. One of WINE, WHISKY, BRANDY, RUM, GIN,
@@ -212,7 +164,9 @@ def tasmac_find_shop(area: str = "", district: str = "", pincode: str = "",
     when the user does not know their shop number.
 
     Area and pincode return shops ordered by distance. A district returns every
-    shop it has, grouped by taluka.
+    shop it has, grouped by taluka. Distances are straight-line. TASMAC's
+    district and taluka tags are wrong for some shops (marked ?): trust the
+    street address.
 
     Args:
         area: Area, locality or landmark, e.g. "Sholinganallur" or "Anna Nagar".
@@ -258,7 +212,8 @@ def tasmac_find_product(product: str, area: str = "", pincode: str = "",
     """Find which shops near a place currently stock a particular bottle.
 
     Use this for "where can I get X near me". It is the reverse of
-    tasmac_stock, which asks what one shop has.
+    tasmac_stock, which asks what one shop has. Distances are straight-line,
+    and a stock count is not a promise the bottle is there on arrival.
 
     Args:
         product: Product or brand name, e.g. "Sula Brut" or "Old Monk". Fewer
